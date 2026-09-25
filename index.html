@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reconhecimento de Objetos em Tempo Real</title>
+  
+  <!-- Carrega a biblioteca TensorFlow.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+  <!-- Carrega o modelo COCO-SSD -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #1e1e1e;
+      color: #fff;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    #status {
+      margin-bottom: 20px;
+      font-weight: bold;
+      color: #00ffcc;
+    }
+
+    .container {
+      position: relative;
+      display: inline-block;
+    }
+
+    video, canvas {
+      border-radius: 8px;
+    }
+
+    /* O canvas é sobreposto exatamente em cima do vídeo para desenhar os nomes */
+    canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Reconhecimento de Objetos</h1>
+  <div id="status">Carregando modelo de IA... Aguarde.</div>
+
+  <div class="container">
+    <video id="webcam" autoplay playsinline width="640" height="480"></video>
+    <canvas id="canvas" width="640" height="480"></canvas>
+  </div>
+
+  <script>
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const statusText = document.getElementById('status');
+
+    let model;
+
+    // 1. Configura e liga a câmera
+    async function setupCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: 640, height: 480 },
+          audio: false
+        });
+        video.srcObject = stream;
+        return new Promise((resolve) => {
+          video.onloadedmetadata = () => {
+            resolve(video);
+          };
+        });
+      } catch (err) {
+        statusText.innerText = "Erro ao acessar a câmera: " + err.message;
+      }
+    }
+
+    // 2. Loop de detecção contínua
+    async function detectObjects() {
+      // Faz a previsão no frame atual do vídeo
+      const predictions = await model.detect(video);
+
+      // Limpa as marcações do frame anterior
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Desenha cada objeto detectado
+      predictions.forEach(prediction => {
+        const [x, y, width, height] = prediction.bbox;
+        const text = `${prediction.class} (${Math.round(prediction.score * 100)}%)`;
+
+        // Desenha o retângulo ao redor do objeto
+        ctx.strokeStyle = '#00FF00';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x, y, width, height);
+
+        // Prepara o fundo da etiqueta do texto
+        ctx.fillStyle = '#00FF00';
+        ctx.font = '18px Arial';
+        const textWidth = ctx.measureText(text).width;
+        ctx.fillRect(x, y > 25 ? y - 25 : y, textWidth + 10, 25);
+
+        // Desenha o nome do objeto dentro do fundo
+        ctx.fillStyle = '#000000';
+        ctx.fillText(text, x + 5, y > 25 ? y - 7 : y + 18);
+      });
+
+      // Solicita a execução no próximo frame
+      requestAnimationFrame(detectObjects);
+    }
+
+    // 3. Inicialização geral
+    async function main() {
+      await setupCamera();
+      video.play();
+
+      // Carrega o modelo de inteligência artificial
+      model = await cocoSsd.load();
+      statusText.innerText = "Modelo carregado! Aponte a câmera para objetos.";
+
+      // Inicia a detecção em tempo real
+      detectObjects();
+    }
+
+    main();
+  </script>
+</body>
+</html>
