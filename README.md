@@ -1,4 +1,4 @@
-# 🤖 Detector de Objetos em Tempo Real com Inteligência Artificial
+# AULA - Detector de Objetos em Tempo Real com Inteligência Artificial
 
 Projeto educacional desenvolvido para demonstrar a aplicação de **Visão Computacional** e **Machine Learning** diretamente no navegador utilizando **HTML5**, **JavaScript** e a biblioteca **TensorFlow.js**.
 
